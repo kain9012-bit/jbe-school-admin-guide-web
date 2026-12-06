@@ -10,7 +10,9 @@
 //
 // 비밀·설정은 환경변수로만 받습니다(Vercel 프로젝트 설정 → Environment Variables).
 //   OPENROUTER_API_KEY   필수. OpenRouter 키. 바뀌면 여기만 고칩니다.
-//   RAG_CHAT_MODEL       답을 쓰는 모델(기본 google/gemini-2.5-flash)
+//   RAG_CHAT_MODEL       답을 쓰는 모델(기본 google/gemini-3.6-flash)
+//   RAG_CHAT_FALLBACKS   그 모델이 없어지거나 막히면 차례로 쓸 모델(쉼표로 구분).
+//                        2026-12 gemini-2.5-flash가 OpenRouter에서 내려가 챗봇이 멈춘 일이 있어 둡니다.
 //   RAG_EMBED_MODEL      질문 임베딩 모델(기본 baai/bge-m3 — 색인과 같아야 함)
 //   RAG_DAILY_LIMIT      하루 답변 상한(기본 500). 함수 인스턴스 기준의 어림 제한이므로
 //                        진짜 안전장치는 OpenRouter 키의 지출 한도(Credit limit)입니다.
@@ -20,7 +22,9 @@ import fs from "node:fs";
 export const config = { maxDuration: 60 };
 
 const OPENROUTER = "https://openrouter.ai/api/v1";
-const CHAT_MODEL = process.env.RAG_CHAT_MODEL || "google/gemini-2.5-flash";
+const CHAT_MODEL = process.env.RAG_CHAT_MODEL || "google/gemini-3.6-flash";
+const CHAT_FALLBACKS = (process.env.RAG_CHAT_FALLBACKS || "google/gemini-3.5-flash-lite,openai/gpt-5.4-mini")
+  .split(",").map((m) => m.trim()).filter((m) => m && m !== CHAT_MODEL);
 const EMBED_MODEL = process.env.RAG_EMBED_MODEL || "baai/bge-m3";
 const DAILY_LIMIT = Number(process.env.RAG_DAILY_LIMIT || 500);
 const PER_MINUTE = Number(process.env.RAG_PER_MINUTE || 5);
@@ -261,6 +265,8 @@ export async function POST(request) {
     headers: headers(key),
     body: JSON.stringify({
       model: CHAT_MODEL,
+      // OpenRouter는 앞 모델이 없거나 실패하면 models의 다음 모델로 넘깁니다.
+      models: [CHAT_MODEL, ...CHAT_FALLBACKS].slice(0, 3),
       messages: buildMessages(question, body.history, picked),
       stream: true,
       temperature: 0.2,
@@ -330,6 +336,7 @@ export async function GET() {
     chunks: index.chunks.length,
     embedModel: index.model,
     chatModel: CHAT_MODEL,
+    fallbacks: CHAT_FALLBACKS,
     builtAt: index.builtAt,
     keyConfigured: Boolean(process.env.OPENROUTER_API_KEY),
   });

@@ -306,7 +306,8 @@ stamp_asset_versions.js       자산 번호
 - 묶음 안 항목은 점수순, 다만 한 종류가 보이는 4칸을 다 차지하면 빠진 종류의 최고 1건과
   맞바꿈(`diversify`). 결과 링크의 `at=`(anchor)로 긴 블록 안의 그 줄까지 내려가 빛냄.
 - 비밀은 코드에 없음. Vercel 프로젝트 → Settings → Environment Variables:
-  `OPENROUTER_API_KEY`(필수), `RAG_CHAT_MODEL`(기본 google/gemini-2.5-flash),
+  `OPENROUTER_API_KEY`(필수), `RAG_CHAT_MODEL`(기본 google/gemini-3.6-flash),
+  `RAG_CHAT_FALLBACKS`(기본 google/gemini-3.5-flash-lite,openai/gpt-5.4-mini — 앞 모델이 없어지면 자동으로 넘어감),
   `RAG_DAILY_LIMIT`(기본 500), `RAG_PER_MINUTE`(기본 5). 키가 바뀌면 여기만 고침.
   진짜 예산 안전장치는 OpenRouter 키의 지출 한도(Credit limit)임.
 - 상태 확인: `GET /api/chat` → 조각 수·모델·키 설정 여부.
